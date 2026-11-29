@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HANDY AI: the assistant that actually uses your PC</title>
+<meta name="description" content="HANDY AI is a free Windows 11 assistant you talk to. It opens apps, sorts files, fills Excel and checks its own work. Runs on Claude or fully offline with Ollama.">
+<meta property="og:title" content="HANDY AI: the assistant that actually uses your PC">
+<meta property="og:description" content="Say what you need. HANDY does it on your Windows PC, checks the result, and asks before anything risky.">
+<meta property="og:image" content="https://konstantinokexriotis-commits.github.io/handy-ai/icon.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root {
+    --bg: #08080c;
+    --surface: #0f0f16;
+    --raised: #161621;
+    --line: rgba(255,255,255,0.07);
+    --text: #f2f2f5;
+    --muted: #a1a1ae;
+    --dim: #727282;
+    --accent: #a855f7;
+    --glow: #c084fc;
+    --spark: #f97316;
+    --ok: #4ade80;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 Inter, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--glow); }
+  ::selection { background: rgba(168,85,247,0.35); }
+  :focus-visible { outline: 2px solid rgba(168,85,247,0.7); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: rgba(8,8,12,0.75); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.02em; color: var(--text); text-decoration: none; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .navlinks { display: flex; gap: 28px; align-items: center; }
+  .navlinks a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .navlinks a:hover { color: var(--text); }
+  @media (max-width: 720px) { .navlinks a:not(.btn) { display: none; } }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 12px; font-weight: 600; text-decoration: none; transition: transform .15s, box-shadow .15s, background .15s; }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 8px 30px rgba(168,85,247,0.35); }
+  .btn-primary:hover { background: #9333ea; transform: translateY(-1px); box-shadow: 0 10px 36px rgba(168,85,247,0.5); }
+  .btn-ghost { color: var(--text); border: 1px solid var(--line); background: var(--surface); }
+  .btn-ghost:hover { border-color: rgba(168,85,247,0.5); }
+  .btn-small { padding: 9px 18px; font-size: 14px; border-radius: 10px; }
+
+  /* hero */
+  .hero { position: relative; padding: 96px 0 72px; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: -200px 0 auto; height: 700px; background: radial-gradient(ellipse 60% 50% at 50% 20%, rgba(139,92,246,0.22), transparent 70%); pointer-events: none; }
+  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  @media (max-width: 920px) { .hero .wrap { grid-template-columns: 1fr; } .hero { padding-top: 56px; } }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--spark); display: inline-block; }
+  h1 { font-size: clamp(38px, 5.4vw, 62px); line-height: 1.05; letter-spacing: -0.03em; margin: 22px 0 20px; }
+  h1 span { background: linear-gradient(90deg, var(--glow), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 520px; margin: 0 0 34px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .fine { margin-top: 18px; font-size: 13.5px; color: var(--dim); }
+
+  /* demo window */
+  .window { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(168,85,247,0.08); overflow: hidden; }
+  .titlebar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--dim); }
+  .titlebar img { width: 16px; height: 16px; border-radius: 4px; }
+  .titlebar .live { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .titlebar .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .chat { padding: 20px; display: flex; flex-direction: column; gap: 12px; min-height: 380px; }
+  .msg { max-width: 85%; padding: 11px 15px; border-radius: 14px; font-size: 14.5px; opacity: 0; transform: translateY(8px); animation: rise .5s forwards; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--raised); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .tool { align-self: flex-start; display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font: 13px/1.4 "Cascadia Code", Consolas, monospace; color: var(--muted); opacity: 0; animation: rise .5s forwards; }
+  .tool b { color: var(--ok); font-weight: 600; }
+  .approve { align-self: stretch; padding: 13px 15px; border-radius: 12px; border: 1px solid rgba(249,115,22,0.4); background: rgba(249,115,22,0.07); font-size: 14px; opacity: 0; animation: rise .5s forwards; }
+  .approve .row { display: flex; gap: 8px; margin-top: 10px; }
+  .approve span { padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+  .approve .yes { background: var(--accent); color: #fff; }
+  .approve .no { border: 1px solid var(--line); color: var(--muted); }
+  .d1 { animation-delay: .3s; } .d2 { animation-delay: 1.1s; } .d3 { animation-delay: 1.8s; } .d4 { animation-delay: 2.5s; } .d5 { animation-delay: 3.3s; } .d6 { animation-delay: 4.1s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .msg, .tool, .approve { animation: none; opacity: 1; transform: none; } html { scroll-behavior: auto; } }
+
+  /* sections */
+  section { padding: 88px 0; }
+  .eyebrow { color: var(--glow); font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.15; letter-spacing: -0.02em; margin: 12px 0 16px; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 640px; margin: 0 0 48px; }
+  .center { text-align: center; } .center .sub { margin-left: auto; margin-right: auto; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 860px) { .steps, .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; transition: border-color .2s, transform .2s; }
+  .card:hover { border-color: rgba(168,85,247,0.35); transform: translateY(-2px); }
+  .card h3 { margin: 16px 0 8px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .num { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(168,85,247,0.14); color: var(--glow); font-weight: 700; }
+  .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(168,85,247,0.12); }
+  .ico svg { width: 22px; height: 22px; stroke: var(--glow); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .examples { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 8px; }
+  .examples span { padding: 10px 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+  .examples span::before { content: "\201C"; color: var(--glow); }
+  .examples span::after { content: "\201D"; color: var(--glow); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  .choice { padding: 34px; }
+  .choice .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(168,85,247,0.14); color: var(--glow); }
+  .choice ul { margin: 18px 0 0; padding: 0; list-style: none; }
+  .choice li { padding: 7px 0 7px 28px; position: relative; color: var(--muted); }
+  .choice li::before { content: ""; position: absolute; left: 4px; top: 14px; width: 10px; height: 6px; border-left: 2px solid var(--ok); border-bottom: 2px solid var(--ok); transform: rotate(-45deg); }
+
+  .faq { max-width: 760px; margin: 0 auto; }
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; margin-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 16.5px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--glow); font-size: 22px; line-height: 1; }
+  details[open] summary::after { content: "\2212"; }
+  details p { color: var(--muted); margin: 12px 0 0; }
+
+  .final { text-align: center; padding: 72px 32px; border-radius: 28px; background: radial-gradient(ellipse 70% 90% at 50% 0%, rgba(139,92,246,0.25), transparent 70%), var(--surface); border: 1px solid rgba(168,85,247,0.25); }
+  .final img { width: 72px; height: 72px; border-radius: 18px; }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0; color: var(--dim); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.png" alt="">HANDY AI</a>
+    <div class="navlinks">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#safety">Safety</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-primary btn-small" href="https://github.com/konstantinokexriotis-commits/handy-ai/releases/latest/download/HANDY.AI_0.1.0_x64-setup.exe">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <span class="pill"><i></i> Free for Windows 11 · v0.1.0</span>
+      <h1>The AI that <span>actually uses</span> your PC.</h1>
+      <p class="lead">Say what you need. HANDY opens the apps, moves the files and fills in the spreadsheet, then checks that it really worked. It asks before anything risky.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/konstantinokexriotis-commits/handy-ai/releases/latest/download/HANDY.AI_0.1.0_x64-setup.exe">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          Download for Windows
+        </a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <p class="fine">316 MB · No admin rights needed · Works offline with Ollama</p>
+    </div>
+
+    <div class="window" role="img" aria-label="Example: HANDY sorts the Downloads folder, asks before deleting old installers, and confirms the result.">
+      <div class="titlebar"><img src="icon.png" alt="">HANDY AI<span class="live"><i></i>Listening</span></div>
+      <div class="chat" aria-hidden="true">
+        <div class="msg user d1">Hey Handy, clean up my Downloads folder</div>
+        <div class="tool d2"><b>✓</b> scanned Downloads · 214 files, 3.8 GB</div>
+        <div class="tool d3"><b>✓</b> sorted into Documents, Images, Installers</div>
+        <div class="approve d4">Delete 12 old installers (1.9 GB)?
+          <div class="row"><span class="yes">Approve</span><span class="no">Cancel</span></div>
+        </div>
+        <div class="tool d5"><b>✓</b> verified · Downloads now 41 files, 1.1 GB</div>
+        <div class="msg bot d6">Done. Your Downloads folder is sorted and I freed 1.9 GB. Everything was checked after each step.</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">How it works</div>
+      <h2>Just say it. HANDY does the clicking.</h2>
+      <p class="sub">Most AI assistants only tell you what to do. HANDY does it for you on your own computer, step by step.</p>
+    </div>
+    <div class="steps">
+      <div class="card"><div class="num">1</div><h3>Ask</h3><p>Say "Hey Handy", hold push-to-talk, or type. Plain everyday language is fine.</p></div>
+      <div class="card"><div class="num">2</div><h3>HANDY plans and acts</h3><p>It breaks the job into steps and uses your real apps and files: Explorer, Excel, the browser and more.</p></div>
+      <div class="card"><div class="num">3</div><h3>It checks its own work</h3><p>After every action HANDY verifies the actual result before it reports success. No made-up "done!".</p></div>
+    </div>
+    <div class="examples" style="margin-top:48px">
+      <span>What's taking up space on my C drive?</span>
+      <span>Put these numbers into a new Excel sheet</span>
+      <span>Close everything except Chrome</span>
+      <span>Find last week's invoices and zip them</span>
+      <span>Search the web for the best budget laptop</span>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">Features</div>
+    <h2>Everything it needs to get things done</h2>
+    <p class="sub">Built for real tasks on a real Windows PC.</p>
+    <div class="grid">
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><h3>Talk to it</h3><p>Wake word, push-to-talk and spoken answers. You can interrupt it at any time. Speech is processed on your PC.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>Sees your screen</h3><p>Reads windows and buttons, then clicks and types like you would, in the apps you already use.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h3>Files and folders</h3><p>Find, sort, move, rename and clean up. Deleted files go to HANDY's trash first, so nothing is lost by accident.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></div><h3>Excel</h3><p>Create sheets, fill in data and pull numbers out of existing workbooks.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div><h3>Web search</h3><p>Looks things up and brings the answer back into your task.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Task manager</h3><p>Watch every step live, see the history of past tasks, and cancel anything mid-way.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Your choice of brain</div>
+      <h2>Cloud-smart or fully private</h2>
+      <p class="sub">Switch any time in Settings.</p>
+    </div>
+    <div class="split">
+      <div class="card choice"><span class="tag">Most capable</span><h3>Claude by Anthropic</h3><p>Top-tier reasoning for complex, multi-step jobs.</p>
+        <ul><li>Bring your own Anthropic API key</li><li>The key is stored encrypted on your PC</li><li>You pay Anthropic only for what you use</li></ul></div>
+      <div class="card choice"><span class="tag">Free &amp; offline</span><h3>Local model with Ollama</h3><p>Runs entirely on your computer. Nothing leaves your PC.</p>
+        <ul><li>No account, no key, no cost</li><li>HANDY starts Ollama and downloads models for you</li><li>Works with qwen3, llama3.1, gemma3 and more</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <div class="eyebrow">Safety first</div>
+    <h2>You stay in control</h2>
+    <p class="sub">An assistant that can use your PC has to be careful. HANDY is built that way from the start.</p>
+    <div class="grid">
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Asks before risky actions</h3><p>Deleting, overwriting or anything destructive pauses until you click Approve.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Stays in its lane</h3><p>You decide which folders HANDY may touch. Its server only listens on your own PC, never the network.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></div><h3>Everything is logged</h3><p>An audit log records every action, so you can always see exactly what happened.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="center"><div class="eyebrow">FAQ</div><h2>Questions</h2></div>
+    <div class="faq">
+      <details><summary>Is HANDY AI free?</summary><p>Yes. The app is free. With a local Ollama model everything is free. If you choose Claude, you pay Anthropic directly for your own API usage.</p></details>
+      <details><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>Windows shows this for new apps that are not code-signed yet. Code signing is coming. To install now, click <strong>More info</strong> and then <strong>Run anyway</strong>. HANDY never runs destructive actions without asking you first.</p></details>
+      <details><summary>What do I need to run it?</summary><p>A 64-bit Windows 11 PC. Plus either an Anthropic API key from <a href="https://console.anthropic.com">console.anthropic.com</a>, or <a href="https://ollama.com/download">Ollama</a> installed for the free local option. For local models, a recent graphics card helps a lot.</p></details>
+      <details><summary>Does my data leave my computer?</summary><p>Speech recognition, screen reading and automation always run on your PC. With Ollama, nothing leaves your PC at all. With Claude, your requests and the information HANDY needs for the task are sent to Anthropic to be processed.</p></details>
+      <details><summary>Do I need admin rights to install?</summary><p>No. It installs for your user account only.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="final">
+      <img src="icon.png" alt="HANDY AI icon">
+      <h2>Give your PC a helping hand</h2>
+      <p class="sub" style="margin:0 auto 32px">Free download for Windows 11.</p>
+      <a class="btn btn-primary" href="https://github.com/konstantinokexriotis-commits/handy-ai/releases/latest/download/HANDY.AI_0.1.0_x64-setup.exe">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        Download HANDY AI
+      </a>
+      <p class="fine"><a href="https://github.com/konstantinokexriotis-commits/handy-ai/releases/latest">All downloads (.exe and .msi)</a></p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 HANDY AI</span>
+    <span><a href="https://github.com/konstantinokexriotis-commits/handy-ai">GitHub</a> · <a href="https://github.com/konstantinokexriotis-commits/handy-ai/releases">Releases</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
